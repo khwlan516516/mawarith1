@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق المواريث - النسخة الأصلية</title>
+    <style>
+        /* إعدادات التصميم والألوان المطابقة للصورة */
+        :root {
+            --bg-main: #231715;    /* بني غامق جداً للخلفية */
+            --bg-row: #2e201d;     /* بني للصفوف */
+            --accent: #c68c53;     /* اللون الذهبي/البرتقالي للأزرار */
+            --text-main: #e0d0b0;  /* لون النص البيج */
+            --border: #4a352f;     /* لون الحدود */
+            --btn-bg: #3e2b26;     /* خلفية أزرار التحكم */
+        }
+
+        body {
+            font-family:  Segoe UI , Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            padding-bottom: 80px; /* مسافة للزر السفلي */
+        }
+
+        /* الهيدر */
+        .header {
+            background: linear-gradient(to bottom, #2b1d1a, #231715);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid var(--accent);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .header h2 { margin: 0; color: var(--accent); }
+        .header p { margin: 5px 0 0; font-size: 0.8em; color: #888; }
+
+        /* حقل التركة */
+        .estate-box {
+            margin: 15px;
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .estate-box input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            color: #fff;
+            text-align: center;
+            font-size: 1.1em;
+            outline: none;
+        }
+
+        /* تبويب الجنس */
+        .gender-tabs {
+            display: flex;
+            margin: 0 15px 15px;
+            background: var(--btn-bg);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #555;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .tab.active {
+            background: #5d4037;
+            color: #fff;
+            font-weight: bold;
+        }
+        .tab:not(.active) {
+            color: #888;
+        }
+
+        /* قائمة الورثة */
+        .heirs-list {
+            padding: 0 15px;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-row);
+            margin-bottom: 8px;
+            padding: 5px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            height: 45px;
+        }
+
+        .label {
+            flex: 1;
+            text-align: right;
+            padding-right: 10px;
+            font-weight: bold;
+            font-size: 0.95em;
+        }
+
+        /* أزرار التحكم (+ و -) */
+        .counter-ctrl {
+            display: flex;
+            align-items: center;
+            background: var(--bg-main);
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            height: 35px;
+        }
+        .btn-op {
+            width: 35px;
+            height: 100%;
+            background: transparent;
+            border: none;
+            color: var(--accent);
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-op:active { background: #444; }
+        .count-val {
+            width: 30px;
+            text-align: center;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        /* أزرار التبديل (حي / ميت) */
+        .toggle-ctrl {
+            display: flex;
+            background: var(--bg-main);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            height: 35px;
+        }
+        .toggle-opt {
+            padding: 0 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.85em;
+            color: #666;
+        }
+        .toggle-opt.selected {
+            background: #3e2b26;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        /* الزر السفلي */
+        .solve-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 5%;
+            width: 90%;
+            background: linear-gradient(to bottom, #c68c53, #a17042);
+            color: #231715;
+            padding: 15px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        /* نافذة النتائج */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 200;
+            overflow-y: auto;
+        }
+        .modal-content {
+            background: #fff;
+            color: #333;
+            margin: 10% auto;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .blocked { color: #c0392b; background: #ffebeb; padding: 5px; border-radius: 4px; }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>المواريث</h2>
+    <p>وفق قانون الأحوال الشخصية اليمني</p>
+</div>
+
+<div class="estate-box">
+    <input type="number" id="estateAmount" placeholder="مقدار التركة (ريال يمني)">
+</div>
+
+<div class="gender-tabs">
+    <div class="tab active" onclick="switchGender( male )" id="tab-male">ذكر (المتوفى)</div>
+    <div class="tab" onclick="switchGender( female )" id="tab-female">أنثى (المتوفى)</div>
+</div>
+
+<div class="heirs-list">
+    
+    <div id="row-wife" class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( wife , 1, 4)">+</button>
+            <div class="count-val" id="val-wife">0</div>
+            <button class="btn-op" onclick="update( wife , -1, 4)">-</button>
+        </div>
+        <div class="label">الزوجة</div>
+    </div>
+
+    <div id="row-husband" class="row hidden">
+        <div class="toggle-ctrl">
+            <div class="toggle-opt" id="hus-alive" onclick="setToggle( husband , 1)">موجود</div>
+            <div class="toggle-opt selected" id="hus-dead" onclick="setToggle( husband , 0)">غير موجود</div>
+        </div>
+        <div class="label">الزوج</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( son , 1, 20)">+</button>
+            <div class="count-val" id="val-son">0</div>
+            <button class="btn-op" onclick="update( son , -1, 20)">-</button>
+        </div>
+        <div class="label">ابن</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( daughter , 1, 20)">+</button>
+            <div class="count-val" id="val-daughter">0</div>
+            <button class="btn-op" onclick="update( daughter , -1, 20)">-</button>
+        </div>
+        <div class="label">بنت</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( son_son , 1, 10)">+</button>
+            <div class="count-val" id="val-son_son">0</div>
+            <button class="btn-op" onclick="update( son_son , -1, 10)">-</button>
+        </div>
+        <div class="label">ابن ابن</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( son_daughter , 1, 10)">+</button>
+            <div class="count-val" id="val-son_daughter">0</div>
+            <button class="btn-op" onclick="update( son_daughter , -1, 10)">-</button>
+        </div>
+        <div class="label">بنت ابن</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( bro_full , 1, 10)">+</button>
+            <div class="count-val" id="val-bro_full">0</div>
+            <button class="btn-op" onclick="update( bro_full , -1, 10)">-</button>
+        </div>
+        <div class="label">أخ شقيق</div>
+    </div>
+    
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( bro_pat , 1, 10)">+</button>
+            <div class="count-val" id="val-bro_pat">0</div>
+            <button class="btn-op" onclick="update( bro_pat , -1, 10)">-</button>
+        </div>
+        <div class="label">أخ لأب</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( bro_mat , 1, 10)">+</button>
+            <div class="count-val" id="val-bro_mat">0</div>
+            <button class="btn-op" onclick="update( bro_mat , -1, 10)">-</button>
+        </div>
+        <div class="label">أخ لأم</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( sis_full , 1, 10)">+</button>
+            <div class="count-val" id="val-sis_full">0</div>
+            <button class="btn-op" onclick="update( sis_full , -1, 10)">-</button>
+        </div>
+        <div class="label">أخت شقيقة</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( sis_pat , 1, 10)">+</button>
+            <div class="count-val" id="val-sis_pat">0</div>
+            <button class="btn-op" onclick="update( sis_pat , -1, 10)">-</button>
+        </div>
+        <div class="label">أخت لأب</div>
+    </div>
+    
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( sis_mat , 1, 10)">+</button>
+            <div class="count-val" id="val-sis_mat">0</div>
+            <button class="btn-op" onclick="update( sis_mat , -1, 10)">-</button>
+        </div>
+        <div class="label">أخت لأم</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( nephew_full , 1, 10)">+</button>
+            <div class="count-val" id="val-nephew_full">0</div>
+            <button class="btn-op" onclick="update( nephew_full , -1, 10)">-</button>
+        </div>
+        <div class="label">ابن أخ شقيق</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( nephew_pat , 1, 10)">+</button>
+            <div class="count-val" id="val-nephew_pat">0</div>
+            <button class="btn-op" onclick="update( nephew_pat , -1, 10)">-</button>
+        </div>
+        <div class="label">ابن أخ لأب</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( uncle_full , 1, 10)">+</button>
+            <div class="count-val" id="val-uncle_full">0</div>
+            <button class="btn-op" onclick="update( uncle_full , -1, 10)">-</button>
+        </div>
+        <div class="label">عم شقيق</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( uncle_pat , 1, 10)">+</button>
+            <div class="count-val" id="val-uncle_pat">0</div>
+            <button class="btn-op" onclick="update( uncle_pat , -1, 10)">-</button>
+        </div>
+        <div class="label">عم لأب</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( cousin_full , 1, 10)">+</button>
+            <div class="count-val" id="val-cousin_full">0</div>
+            <button class="btn-op" onclick="update( cousin_full , -1, 10)">-</button>
+        </div>
+        <div class="label">ابن عم شقيق</div>
+    </div>
+
+    <div class="row">
+        <div class="counter-ctrl">
+            <button class="btn-op" onclick="update( cousin_pat , 1, 10)">+</button>
+            <div class="count-val" id="val-cousin_pat">0</div>
+            <button class="btn-op" onclick="update( cousin_pat , -1, 10)">-</button>
+        </div>
+        <div class="label">ابن عم لأب</div>
+    </div>
+
+    <div class="row">
+        <div class="toggle-ctrl">
+            <div class="toggle-opt" id="father-alive" onclick="setToggle( father , 1)">حي</div>
+            <div class="toggle-opt selected" id="father-dead" onclick="setToggle( father , 0)">ميت</div>
+        </div>
+        <div class="label">أب</div>
+    </div>
+
+    <div class="row">
+        <div class="toggle-ctrl">
+            <div class="toggle-opt" id="mother-alive" onclick="setToggle( mother , 1)">حي</div>
+            <div class="toggle-opt selected" id="mother-dead" onclick="setToggle( mother , 0)">ميت</div>
+        </div>
+        <div class="label">أم</div>
+    </div>
+
+    <div class="row">
+        <div class="toggle-ctrl">
+            <div class="toggle-opt" id="gf-alive" onclick="setToggle( gf , 1)">حي</div>
+            <div class="toggle-opt selected" id="gf-dead" onclick="setToggle( gf , 0)">ميت</div>
+        </div>
+        <div class="label">جد</div>
+    </div>
+
+    <div class="row">
+        <div class="toggle-ctrl">
+            <div class="toggle-opt" id="gm_p-alive" onclick="setToggle( gm_p , 1)">حي</div>
+            <div class="toggle-opt selected" id="gm_p-dead" onclick="setToggle( gm_p , 0)">ميت</div>
+        </div>
+        <div class="label">أم الأب</div>
+    </div>
+
+    <div class="row">
+        <div class="toggle-ctrl">
+            <div class="toggle-opt" id="gm_m-alive" onclick="setToggle( gm_m , 1)">حي</div>
+            <div class="toggle-opt selected" id="gm_m-dead" onclick="setToggle( gm_m , 0)">ميت</div>
+        </div>
+        <div class="label">أم الأم</div>
+    </div>
+
+</div>
+
+<button class="solve-btn" onclick="calculate()">حل المسألة</button>
+
+<div id="resultModal" class="modal">
+    <div class="modal-content">
+        <h3 style="text-align:center; color:#c68c53; border-bottom:1px solid #ddd; padding-bottom:10px;">تفاصيل التوزيع</h3>
+        <div id="resultsBody"></div>
+        <button onclick="document.getElementById( resultModal ).style.display= none " style="width:100%; padding:10px; margin-top:15px; background:#333; color:white; border:none; border-radius:5px;">إغلاق</button>
+    </div>
+</div>
+
+<script>
+    // حالة البيانات
+    let deceasedGender =  male ;
+    let heirs = {
+        wife: 0, husband: 0,
+        son: 0, daughter: 0,
+        son_son: 0, son_daughter: 0,
+        father: 0, mother: 0,
+        gf: 0, gm_p: 0, gm_m: 0,
+        bro_full: 0, bro_pat: 0, bro_mat: 0,
+        sis_full: 0, sis_pat: 0, sis_mat: 0,
+        nephew_full: 0, nephew_pat: 0,
+        uncle_full: 0, uncle_pat: 0,
+        cousin_full: 0, cousin_pat: 0
+    };
+
+    // دوال الواجهة
+    function switchGender(gender) {
+        deceasedGender = gender;
+        document.getElementById( tab-male ).classList.toggle( active , gender ===  male );
+        document.getElementById( tab-female ).classList.toggle( active , gender ===  female );
+        
+        // إظهار وإخفاء الزوج/الزوجة حسب الجنس
+        if(gender ===  male ) {
+            document.getElementById( row-wife ).classList.remove( hidden );
+            document.getElementById( row-husband ).classList.add( hidden );
+            heirs.husband = 0;
+        } else {
+            document.getElementById( row-wife ).classList.add( hidden );
+            document.getElementById( row-husband ).classList.remove( hidden );
+            heirs.wife = 0;
+        }
+    }
+
+    function update(type, delta, max) {
+        let current = heirs[type];
+        let next = current + delta;
+        if(next >= 0 && next <= max) {
+            heirs[type] = next;
+            document.getElementById( val- +type).innerText = next;
+        }
+    }
+
+    function setToggle(type, val) {
+        heirs[type] = val;
+        let suffix = val ?  alive  :  dead ;
+        let opposite = val ?  dead  :  alive ;
+        
+        // تحديث المظهر
+        document.getElementById(type +  -  + suffix).classList.add( selected );
+        document.getElementById(type +  -  + opposite).classList.remove( selected );
+    }
+
+    // المحرك الحسابي الذكي (القانون اليمني)
+    function calculate() {
+        let estate = parseFloat(document.getElementById( estateAmount ).value) || 0;
+        let output = document.getElementById( resultsBody );
+        output.innerHTML =   ;
+
+        let results = [];
+        let totalShare = 0;
+        let notes = [];
+
+        // 1. تحديد الفروع
+        let hasMaleBranch = (heirs.son > 0 || heirs.son_son > 0);
+        let hasBranch = hasMaleBranch || (heirs.daughter > 0 || heirs.son_daughter > 0);
+
+        // 2. الزوجين
+        if (deceasedGender ===  male  && heirs.wife > 0) {
+            let s = hasBranch ? 0.125 : 0.25; // ثمن أو ربع
+            results.push({name:  الزوجات , share: s, txt: hasBranch ?  1/8  :  1/4 , note:  وجود فرع وارث });
+            totalShare += s;
+        } else if (deceasedGender ===  female  && heirs.husband > 0) {
+            let s = hasBranch ? 0.25 : 0.5; // ربع أو نصف
+            results.push({name:  الزوج , share: s, txt: hasBranch ?  1/4  :  1/2 , note:  وجود فرع وارث });
+            totalShare += s;
+        }
+
+        // 3. الأب والأم
+        if (heirs.father) {
+            if (hasMaleBranch) {
+                results.push({name:  الأب , share: 1/6, txt:  1/6 , note:  وجود ابن ذكر });
+                totalShare += 1/6;
+            } else if (hasBranch) {
+                 results.push({name:  الأب , share: 1/6, txt:  1/6 + ع , note:  فرض وتعصيب });
+                 totalShare += 1/6;
+                 // سيأخذ الباقي لاحقاً
+            } else {
+                results.push({name:  الأب , type:  asaba , note:  عصبة بالنفس });
+            }
+        }
+
+        let siblingsCount = heirs.bro_full + heirs.bro_pat + heirs.bro_mat + heirs.sis_full + heirs.sis_pat + heirs.sis_mat;
+        if (heirs.mother) {
+            let s = (hasBranch || siblingsCount >= 2) ? 1/6 : 1/3;
+            results.push({name:  الأم , share: s, txt: s === 1/6 ?  1/6  :  1/3 , note:  مادة 317 });
+            totalShare += s;
+        }
+
+        // 4. الجد (مادة 316)
+        if (heirs.gf && !heirs.father) { // الأب يحجب الجد
+            if (hasMaleBranch) {
+                results.push({name:  الجد , share: 1/6, txt:  1/6 , note:  مادة 316 });
+                totalShare += 1/6;
+            } else {
+                // مع الإخوة (مقاسمة أو سدس) - تبسيط للمثال
+                let bros = heirs.bro_full + heirs.bro_pat + heirs.sis_full + heirs.sis_pat;
+                if (bros > 0) {
+                    results.push({name:  الجد , type:  special , note:  الأحظ له (المقاسمة أو السدس) مع الإخوة });
+                } else {
+                    results.push({name:  الجد , type:  asaba , note:  عدم وجود أب });
+                }
+            }
+        } else if (heirs.gf && heirs.father) {
+            results.push({name:  الجد , blocked: true, reason:  محجوب بالأب });
+        }
+
+        // 5. البنات وبنات الابن
+        let daughtersShare = 0;
+        if (heirs.son === 0) { // لو في ابن، البنت تعصب
+            if (heirs.daughter === 1) {
+                results.push({name:  بنت , share: 0.5, txt:  1/2 , note:  انفرادها });
+                totalShare += 0.5;
+                daughtersShare = 0.5;
+            } else if (heirs.daughter > 1) {
+                results.push({name:  بنات , share: 2/3, txt:  2/3 , note:  تعدد });
+                totalShare += 0.666;
+                daughtersShare = 0.666;
+            }
+        }
+
+        // 6. الحجب (الذكاء)
+        if (heirs.son > 0) {
+            blockGroup(results, [ bro_full ,  bro_pat ,  bro_mat ,  nephew_full ,  uncle_full ,  cousin_full ],  الابن );
+            results.push({name:  الأبناء , type:  asaba , note:  عصبة بالنفس (للذكر مثل حظ الأنثيين) });
+        } else if (heirs.father) {
+            blockGroup(results, [ bro_full ,  bro_pat ,  bro_mat ,  nephew_full ,  uncle_full ],  الأب );
+        }
+
+        // عرض النتائج
+        renderResults(results, totalShare, estate);
+    }
+
+    function blockGroup(arr, types, reason) {
+        // إضافة المحجوبين للقائمة للعرض
+        if(heirs.bro_full > 0 && types.includes( bro_full )) arr.push({name:  إخوة أشقاء , blocked: true, reason:  محجوب بـ  + reason});
+        if(heirs.bro_pat > 0 && types.includes( bro_pat )) arr.push({name:  إخوة لأب , blocked: true, reason:  محجوب بـ  + reason});
+        if(heirs.uncle_full > 0 && types.includes( uncle_full )) arr.push({name:  أعمام , blocked: true, reason:  محجوب بـ  + reason});
+    }
+
+    function renderResults(data, totalUsed, estateAmt) {
+        let html =   ;
+        let rem = Math.max(0, 1 - totalUsed);
+        
+        data.forEach(item => {
+            if (item.blocked) {
+                html += `<div class="result-row blocked">
+                            <div>${item.name}</div>
+                            <div style="font-size:0.8em">${item.reason}</div>
+                         </div>`;
+            } else {
+                let cash = 0;
+                let shareText = item.txt ||  الباقي ;
+                
+                if (item.share) {
+                    cash = estateAmt * item.share;
+                } else if (item.type ===  asaba ) {
+                    cash = estateAmt * rem;
+                }
+
+                html += `<div class="result-row">
+                            <div>
+                                <b>${item.name}</b><br>
+                                <span style="font-size:0.8em; color:#777">${item.note}</span>
+                            </div>
+                            <div style="text-align:left">
+                                <span style="color:#c68c53; font-weight:bold">${shareText}</span><br>
+                                ${estateAmt > 0 ? cash.toLocaleString() +   ريال  :   }
+                            </div>
+                         </div>`;
+            }
+        });
+        
+        document.getElementById( resultsBody ).innerHTML = html;
+        document.getElementById( resultModal ).style.display =  block ;
+    }
+</script>
+
+</body>
+</html>
